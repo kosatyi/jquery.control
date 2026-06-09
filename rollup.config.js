@@ -1,58 +1,61 @@
-import { resolve, commonjs, babel, terser, copy } from '@kosatyi/rollup'
-import pkg from './package.json'
+import resolve from '@rollup/plugin-node-resolve'
+import commonjs from '@rollup/plugin-commonjs'
+import babel from '@rollup/plugin-babel'
+import terser from '@rollup/plugin-terser'
+import { dts } from 'rollup-plugin-dts'
 
 const terserOptions = {
-    mangle: {
-        reserved: ['$'],
-    },
-    format: {
-        comments: false,
-    },
+  mangle: {
+    reserved: ['$'],
+  },
+  format: {
+    comments: false,
+  },
 }
 
-export default {
+export default [
+  {
     input: 'src/index.js',
     output: [
-        {
-            file: pkg.module,
-            format: 'esm',
-            exports: 'named',
-        },
-        {
-            file: pkg.main,
-            format: 'cjs',
-            exports: 'named',
-        },
-        {
-            file: pkg.browser,
-            name: 'jqctrl',
-            format: 'umd',
-        },
-        {
-            file: pkg.minified,
-            name: 'jqctrl',
-            format: 'umd',
-            sourcemap: true,
-            plugins: [terser(terserOptions)],
-        },
+      {
+        file: 'dist/esm/index.js',
+        format: 'esm',
+        exports: 'named',
+      },
+      {
+        file: 'dist/cjs/index.js',
+        format: 'cjs',
+        exports: 'named',
+      },
+      {
+        file: 'dist/umd/index.js',
+        name: 'jqctrl',
+        format: 'umd',
+      },
+      {
+        file: 'dist/min/index.js',
+        name: 'jqctrl',
+        format: 'umd',
+        sourcemap: true,
+        plugins: [terser(terserOptions)],
+      },
     ],
     plugins: [
-        commonjs(),
-        resolve({
-            browser: true,
-        }),
-        babel({
-            babelHelpers: 'bundled',
-        }),
-        copy({
-            targets: [
-                {
-                    src: 'package.cjs.json',
-                    dest: 'dist/cjs',
-                    rename: () => 'package.json',
-                },
-            ],
-            copyOnce: true,
-        }),
+      commonjs(),
+      resolve({
+        browser: true,
+      }),
+      babel({
+        babelHelpers: 'bundled',
+      }),
     ],
-}
+  },
+  {
+    input: 'src/index.js',
+    output: {
+      dir: 'dist/types',
+      format: 'esm',
+    },
+    plugins: [dts()],
+  },
+]

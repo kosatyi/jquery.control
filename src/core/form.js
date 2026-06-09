@@ -1,5 +1,5 @@
-import { deparam } from './deparam'
-import { isPlainObject, isArray } from './utils'
+import { deparam } from './deparam.js'
+import { isPlainObject, isArray } from './utils.js'
 
 /**
  *
@@ -14,17 +14,17 @@ const breaker = /[^\[\]]+|\[\]$/g
  * @returns {*|null}
  */
 function attr(data, attr) {
-    let i = 0,
-        name = (attr || '').split('.'),
-        prop = name.pop()
-    for (; i < name.length; i++) {
-        if (data && data.hasOwnProperty(name[i])) {
-            data = data[name[i]]
-        } else {
-            break
-        }
+  let i = 0,
+    name = (attr || '').split('.'),
+    prop = name.pop()
+  for (; i < name.length; i++) {
+    if (data && data.hasOwnProperty(name[i])) {
+      data = data[name[i]]
+    } else {
+      break
     }
-    return data ? data[prop] : null
+  }
+  return data ? data[prop] : null
 }
 
 /**
@@ -33,18 +33,18 @@ function attr(data, attr) {
  * @returns {*}
  */
 export function clean(obj) {
-    let prop
-    for (prop in obj) {
-        if (obj.hasOwnProperty(prop)) {
-            if (obj[prop].length === 0) {
-                if (isArray(obj)) obj.splice(prop, 1)
-                if (isPlainObject(obj)) delete obj[prop]
-            } else if (typeof obj[prop] == 'object') {
-                clean(obj[prop])
-            }
-        }
+  let prop
+  for (prop in obj) {
+    if (obj.hasOwnProperty(prop)) {
+      if (obj[prop].length === 0) {
+        if (isArray(obj)) obj.splice(prop, 1)
+        if (isPlainObject(obj)) delete obj[prop]
+      } else if (typeof obj[prop] == 'object') {
+        clean(obj[prop])
+      }
     }
-    return obj
+  }
+  return obj
 }
 
 /**
@@ -54,11 +54,11 @@ export function clean(obj) {
  * @returns {*}
  */
 export function getFormData(filter, coerce) {
-    let form = this.serializeArray()
-        .map((field) => [field.name, encodeURIComponent(field.value)].join('='))
-        .join('&')
-    let params = deparam(form, coerce, false)
-    return filter === true ? clean(params) : params
+  let form = this.serializeArray()
+    .map((field) => [field.name, encodeURIComponent(field.value)].join('='))
+    .join('&')
+  let params = deparam(form, coerce, false)
+  return filter === true ? clean(params) : params
 }
 
 /**
@@ -67,24 +67,24 @@ export function getFormData(filter, coerce) {
  * @returns {setFormData}
  */
 export function setFormData(data) {
-    this.find('[name]').each((index, element) => {
-        let current = this.find(element)
-        let parts = current.attr('name').match(breaker)
-        let value = attr(data, parts.join('.'))
-        if (value) {
-            if (current.is(':radio')) {
-                if (current.val() === value) {
-                    current.attr('checked', true)
-                }
-            } else if (current.is(':checkbox')) {
-                value = isArray(value) ? value : [value]
-                if (value.indexOf(current.val()) > -1) {
-                    current.attr('checked', true)
-                }
-            } else {
-                current.val(value)
-            }
+  this.find('[name]').each((__, element) => {
+    let current = this.find(element)
+    let parts = current.attr('name').match(breaker)
+    let value = attr(data, parts.join('.'))
+    if (value) {
+      if (current.is(':radio')) {
+        if (current.val() === value) {
+          current.prop('checked', true)
         }
-    })
-    return this
+      } else if (current.is(':checkbox')) {
+        value = isArray(value) ? value : [value]
+        if (value.indexOf(current.val()) > -1) {
+          current.prop('checked', true)
+        }
+      } else {
+        current.val(value)
+      }
+    }
+  })
+  return this
 }

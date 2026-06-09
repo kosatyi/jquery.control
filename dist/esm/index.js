@@ -141,12 +141,12 @@ const newConstructor = function (parent, params) {
   a.push.apply(a, params);
   return Function.bind.apply(parent, a);
 };
-const newInstance = function (parent, params, extend) {
+function newInstance(parent, params, extend) {
   const Constructor = newConstructor(parent, params);
   const instance = new Constructor();
   if (extend) setPrototypeOf(instance, extend.prototype);
   return instance;
-};
+}
 const superMethod = function (parent, name, method) {
   return function () {
     let temp = this._super,
@@ -175,12 +175,7 @@ const assign = function (target, instance) {
   }
   return proto;
 };
-/**
- * @type {function}
- * @name Class
- * @constructor
- */
-const Class = function () {};
+function Class() {}
 Class.prototype = {
   _super() {},
   instance() {
@@ -195,12 +190,13 @@ Class.prototype = {
     }(this, fn);
   }
 };
-Class.extend = function extend(instance, name) {
-  /**
-   *
-   * @constructor
-   * @property {Function} init
-   */
+/**
+ * @template T
+ * @param {T} instance
+ * @param {string} [name]
+ * @returns {typeof Class & {extend: extend} & T}
+ */
+function extend(instance, name) {
   function Class() {
     if (!initState.value && this.init) this.init.apply(this, arguments);
   }
@@ -208,14 +204,22 @@ Class.extend = function extend(instance, name) {
   Class.prototype.$className = name;
   Class.prototype.constructor = Class;
   Class.extend = extend;
-  return Class;
-};
+  return /** @type {any} */Class;
+}
+Class.extend = extend;
 
 /**
- * @template {string} T
- * @param {T} name
- * @param extend
- * @param [proto]
+ * @template T
+ * @overload
+ * @param {string} name - class name
+ * @param {T} proto - class prototype
+ * @return {typeof Class & {extend: extend} & T} created class
+ *
+ * @overload
+ * @param {string} name - class name
+ * @param {string|T} extend - parent class name
+ * @param {T} proto - class prototype
+ * @return {typeof Class & {extend: extend} & T} created class
  */
 function createClass(name, extend, proto) {
   if (classRegistry[name]) {
@@ -228,6 +232,12 @@ function createClass(name, extend, proto) {
   classRegistry[name] = (proto ? classRegistry[extend] : Class).extend(proto ? proto : extend, name);
   return classRegistry[name];
 }
+/**
+ *
+ * @param {string} name
+ * @param {Record<string,any>} data
+ * @returns {Class}
+ */
 function getClass(name, data) {
   if (typeof classRegistry[name] !== 'function') return null;
   return new classRegistry[name](data);
@@ -236,9 +246,9 @@ function getClass(name, data) {
 function deparam(params, coerce, spaces) {
   let obj = {},
     coerce_types = {
-      'true': !0,
-      'false': !1,
-      'null': null
+      true: !0,
+      false: !1,
+      null: null
     };
   if (spaces) params = params.replace(/\+/g, ' ');
   params.split('&').forEach(function (v) {
@@ -346,19 +356,19 @@ function getFormData(filter, coerce) {
  * @returns {setFormData}
  */
 function setFormData(data) {
-  this.find('[name]').each((index, element) => {
+  this.find('[name]').each((__, element) => {
     let current = this.find(element);
     let parts = current.attr('name').match(breaker);
     let value = attr(data, parts.join('.'));
     if (value) {
       if (current.is(':radio')) {
         if (current.val() === value) {
-          current.attr('checked', true);
+          current.prop('checked', true);
         }
       } else if (current.is(':checkbox')) {
         value = isArray(value) ? value : [value];
         if (value.indexOf(current.val()) > -1) {
-          current.attr('checked', true);
+          current.prop('checked', true);
         }
       } else {
         current.val(value);
@@ -576,10 +586,18 @@ const Model = Class.extend({
   }
 });
 /**
- * @template {string} T
- * @param {T} name
- * @param extend
- * @param [proto]
+ * @template {Record<string,any>} T
+ *
+ * @overload
+ * @param {string} name - model name
+ * @param {T & Model} proto - model prototype
+ * @return {T & Model} created model
+ *
+ * @overload
+ * @param {string} name - model name
+ * @param {string|T & Model} extend - parent model name
+ * @param {T & Model} proto - model prototype
+ * @return {T & Model} created model
  */
 function createModel(name, extend, proto) {
   if (modelRegistry[name]) {
@@ -803,7 +821,7 @@ const Router = createClass('router', {
     this._after_.push(fn);
     return this;
   },
-  call(context, request, response, next) {
+  call(_context, request, response, next) {
     this.request = request;
     this.response = response;
     this.find(this.request.getChildPath(), next);
@@ -868,20 +886,16 @@ const Router = createClass('router', {
 
 /**
  * @template {string} T
- * @type {{T:Control}}
+ * @type {Record<T,typeof Control>}
  */
 const controlRegistry = {};
+
+/**
+ * @type Control[]
+ */
 const controls = [];
 const ATTR = 'control';
 const ATTR_SELECTOR = '[' + ATTR + ']';
-
-/**
- * @name Control
- * @property {jQuery} element
- * @property {jQuery} window
- * @property {jQuery} document
- * @type {Class|*}
- */
 const Control = Class.extend({
   window: jQuery(window),
   document: jQuery(document),
@@ -964,15 +978,22 @@ const Control = Class.extend({
   },
   /**
    *
-   * @param fn
-   * @returns {*}
+   * @param {string|Function} fn
+   * @returns {Function}
    */
   proxy(fn) {
-    if (!this._proxy_cache_) this._proxy_cache_ = {};
-    if (!this._proxy_cache_[fn]) {
-      this._proxy_cache_[fn] = this._super(fn);
+    if (typeof fn === 'function') {
+      if (!this._proxy_cache_weak_) this._proxy_cache_weak_ = new WeakMap();
+      if (!this._proxy_cache_weak_.has(fn)) {
+        this._proxy_cache_weak_.set(fn, this._super(fn));
+      }
+      return this._proxy_cache_weak_.get(fn);
     }
-    return this._proxy_cache_[fn];
+    if (!this._proxy_cache_method_) this._proxy_cache_method_ = {};
+    if (!this._proxy_cache_method_[fn]) {
+      this._proxy_cache_method_[fn] = this._super(fn);
+    }
+    return this._proxy_cache_method_[fn];
   },
   /**
    * @returns {jQuery}
@@ -994,9 +1015,12 @@ const Control = Class.extend({
     return el;
   },
   clearProxyCache() {
-    forEach(this._proxy_cache_, function (value, prop) {
-      delete this._proxy_cache_[prop];
-    }, this);
+    if (this._proxy_cache_weak_) {
+      this._proxy_cache_weak_ = new WeakMap();
+    }
+    if (this._proxy_cache_method_) {
+      this._proxy_cache_method_ = {};
+    }
   },
   bind() {
     let args = this.toArray(arguments);
@@ -1086,10 +1110,18 @@ function cleanControls(force) {
 }
 
 /**
- * @template {string} T
- * @param {T} name
- * @param extend
- * @param [proto]
+ * @template {Record<string,any>} T
+ *
+ * @overload
+ * @param {string} name - control name
+ * @param {T & Control} proto - control prototype
+ * @return {T & Control} created control
+ *
+ * @overload
+ * @param {string} name - control name
+ * @param {string|T & Control} extend - parent control name
+ * @param {T & Control} proto - control prototype
+ * @return {T & Control} created control
  */
 function createControl(name, extend, proto) {
   if (controlRegistry[name]) {
@@ -1105,14 +1137,15 @@ function createControl(name, extend, proto) {
 }
 
 /**
+ * @template {string} T
  * @param {T} name
  * @returns {controlRegistry[T] & Control}
  */
 
-function initControl(name) {
-  const params = [].slice.call(arguments, 1);
-  if (typeof controlRegistry[name] !== 'function') return;
-  return newInstance(controlRegistry[name], params);
+function initControl(name, ...args) {
+  const ControlClass = controlRegistry[name];
+  if (typeof ControlClass !== 'function') return;
+  return new ControlClass(...args);
 }
 function initControls(element) {
   cleanControls();

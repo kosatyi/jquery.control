@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "lib": ["DOM", "ES2020"],
+    "strict": true,
+    "module": "NodeNext",
+    "allowJs": true,
+    "removeComments": true,
+    "resolveJsonModule": true,
+    "moduleResolution": "NodeNext",
+    "declaration": true,
+    "declarationDir": "dist/types",
+    "esModuleInterop": true,
+    "target": "ES2022",
+  },
+  "include": ["src"],
+  "exclude": ["node_modules", "dist", "test"],
+}
