@@ -226,10 +226,106 @@ declare namespace UrlLocation {
     };
 }
 
-declare const Model: Class | any;
+declare const Model: typeof Class & {
+    extend: <T_1>(instance: T_1, name?: string) => typeof Class & {
+        extend: any;
+    } & T_1;
+} & {
+    forEach: any;
+    init(data: any): void;
+    extend(data: any): void;
+    alt(prop: any, defaults: any): any;
+    defer(): any;
+    resolve(): any;
+    attr(key: any, value: any, ...args: any[]): any;
+    eachItem(args: any): any;
+    each(...args: any[]): void;
+    serialize(): any;
+    stringify: () => string;
+};
 declare function getModel<T_1 extends string>(name: T_1, data?: object): any;
-declare function createModel<T_1 extends Record<string, any>>(name: string, proto: T_1 & any): T_1 & any;
-declare function createModel<T_1 extends Record<string, any>>(name: string, extend: string | (T_1 & any), proto: T_1 & any): T_1 & any;
+declare function createModel<T_1 extends Record<string, any>>(name: string, proto: T_1 & (typeof Class & {
+    extend: <T_2>(instance: T_2, name?: string) => typeof Class & {
+        extend: any;
+    } & T_2;
+} & {
+    forEach: any;
+    init(data: any): void;
+    extend(data: any): void;
+    alt(prop: any, defaults: any): any;
+    defer(): any;
+    resolve(): any;
+    attr(key: any, value: any, ...args: any[]): any;
+    eachItem(args: any): any;
+    each(...args: any[]): void;
+    serialize(): any;
+    stringify: () => string;
+})): T_1 & (typeof Class & {
+    extend: <T_2>(instance: T_2, name?: string) => typeof Class & {
+        extend: any;
+    } & T_2;
+} & {
+    forEach: any;
+    init(data: any): void;
+    extend(data: any): void;
+    alt(prop: any, defaults: any): any;
+    defer(): any;
+    resolve(): any;
+    attr(key: any, value: any, ...args: any[]): any;
+    eachItem(args: any): any;
+    each(...args: any[]): void;
+    serialize(): any;
+    stringify: () => string;
+});
+declare function createModel<T_1 extends Record<string, any>>(name: string, extend: string | (T_1 & (typeof Class & {
+    extend: <T_2>(instance: T_2, name?: string) => typeof Class & {
+        extend: any;
+    } & T_2;
+} & {
+    forEach: any;
+    init(data: any): void;
+    extend(data: any): void;
+    alt(prop: any, defaults: any): any;
+    defer(): any;
+    resolve(): any;
+    attr(key: any, value: any, ...args: any[]): any;
+    eachItem(args: any): any;
+    each(...args: any[]): void;
+    serialize(): any;
+    stringify: () => string;
+})), proto: T_1 & (typeof Class & {
+    extend: <T_2>(instance: T_2, name?: string) => typeof Class & {
+        extend: any;
+    } & T_2;
+} & {
+    forEach: any;
+    init(data: any): void;
+    extend(data: any): void;
+    alt(prop: any, defaults: any): any;
+    defer(): any;
+    resolve(): any;
+    attr(key: any, value: any, ...args: any[]): any;
+    eachItem(args: any): any;
+    each(...args: any[]): void;
+    serialize(): any;
+    stringify: () => string;
+})): T_1 & (typeof Class & {
+    extend: <T_2>(instance: T_2, name?: string) => typeof Class & {
+        extend: any;
+    } & T_2;
+} & {
+    forEach: any;
+    init(data: any): void;
+    extend(data: any): void;
+    alt(prop: any, defaults: any): any;
+    defer(): any;
+    resolve(): any;
+    attr(key: any, value: any, ...args: any[]): any;
+    eachItem(args: any): any;
+    each(...args: any[]): void;
+    serialize(): any;
+    stringify: () => string;
+});
 
 declare function cleanControls(force: any): void;
 declare function createControl<T_1 extends Record<string, any>>(name: string, proto: T_1 & (typeof Class & {

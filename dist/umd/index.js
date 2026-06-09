@@ -501,7 +501,6 @@
   const modelRegistry = {};
   /**
    * @name Model
-   * @type {Class|*}
    */
   const Model = Class.extend({
     forEach,
@@ -895,18 +894,21 @@
    * @type {Record<T,typeof Control>}
    */
   const controlRegistry = {};
-
   /**
    * @type Control[]
    */
   const controls = [];
+  //
   const ATTR = 'control';
   const ATTR_SELECTOR = '[' + ATTR + ']';
+  //
+  /**
+   * @name Control
+   */
   const Control = Class.extend({
     window: jQuery(window),
     document: jQuery(document),
     /**
-     *
      * @param f
      * @param s
      * @param p
@@ -960,7 +962,7 @@
     create(element) {},
     /**
      *
-     * @param arr
+     * @param {*} arr
      * @returns {*[]}
      */
     toArray(arr) {
