@@ -129,13 +129,6 @@ const initState = {
 const hasSuper = fn => {
   return !!~fn.toString().indexOf('this._super(');
 };
-const setPrototypeOf = function (o, p) {
-  const setPrototypeOf = Object.setPrototypeOf ? Object.setPrototypeOf.bind(null) : function _setPrototypeOf(o, p) {
-    o.__proto__ = p;
-    return o;
-  };
-  return setPrototypeOf(o, p);
-};
 const newConstructor = function (parent, params) {
   const a = [null];
   a.push.apply(a, params);
@@ -144,7 +137,6 @@ const newConstructor = function (parent, params) {
 function newInstance(parent, params, extend) {
   const Constructor = newConstructor(parent, params);
   const instance = new Constructor();
-  if (extend) setPrototypeOf(instance, extend.prototype);
   return instance;
 }
 const superMethod = function (parent, name, method) {
@@ -255,8 +247,8 @@ function getClass(name, data) {
 function deparam(params, coerce, spaces) {
   let obj = {},
     coerce_types = {
-      true: !0,
-      false: !1,
+      true: true,
+      false: false,
       null: null
     };
   if (spaces) params = params.replace(/\+/g, ' ');

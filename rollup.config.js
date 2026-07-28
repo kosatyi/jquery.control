@@ -56,6 +56,6 @@ export default [
       dir: 'dist/types',
       format: 'esm',
     },
-    plugins: [dts()],
+    plugins: [dts({})],
   },
 ]
