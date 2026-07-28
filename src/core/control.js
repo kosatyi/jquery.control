@@ -235,18 +235,26 @@ export function cleanControls(force) {
 }
 
 /**
- * @template {Record<string,any>} T
- *
+ * @template TProto
  * @overload
- * @param {string} name - control name
- * @param {T & Control} proto - control prototype
- * @return {T & Control} created control
- *
+ * @param {string} name - control namespace
+ * @param {TProto} proto - control prototype
+ * @returns {typeof Class & TProto} - return control
+ */
+
+/**
+ * @template TExtend, TProto
  * @overload
- * @param {string} name - control name
- * @param {string|T & Control} extend - parent control name
- * @param {T & Control} proto - control prototype
- * @return {T & Control} created control
+ * @param {string} name - control namespace
+ * @param {TExtend} extend - parent control namespace
+ * @param {TProto} proto - control prototype
+ * @returns {typeof Class & TExtend & TProto} - return control
+ */
+
+/**
+ * @param {string} name
+ * @param {any} extend
+ * @param {any} [proto]
  */
 export function createControl(name, extend, proto) {
   if (controlRegistry[name]) {

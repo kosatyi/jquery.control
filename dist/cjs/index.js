@@ -211,17 +211,26 @@ function extend(instance, name) {
 Class.extend = extend;
 
 /**
- * @template T
+ * @template TProto
  * @overload
- * @param {string} name - class name
- * @param {T} proto - class prototype
- * @return {typeof Class & {extend: extend} & T} created class
- *
+ * @param {string} name - class namespace
+ * @param {TProto} proto - class prototype
+ * @returns {typeof Class & TProto} - return class
+ */
+
+/**
+ * @template TExtend, TProto
  * @overload
- * @param {string} name - class name
- * @param {string|T} extend - parent class name
- * @param {T} proto - class prototype
- * @return {typeof Class & {extend: extend} & T} created class
+ * @param {string} name - class namespace
+ * @param {TExtend} extend - parent class namespace
+ * @param {TProto} proto - class prototype
+ * @returns {typeof Class & TExtend & TProto} - return class
+ */
+
+/**
+ * @param {string} name
+ * @param {any} extend
+ * @param {any} [proto]
  */
 function createClass(name, extend, proto) {
   if (classRegistry[name]) {
@@ -587,18 +596,26 @@ const Model = Class.extend({
   }
 });
 /**
- * @template {Record<string,any>} T
- *
+ * @template TProto
  * @overload
- * @param {string} name - model name
- * @param {T & Model} proto - model prototype
- * @return {T & Model} created model
- *
+ * @param {string} name - model namespace
+ * @param {TProto} proto - model prototype
+ * @returns {typeof Class & TProto} - return model
+ */
+
+/**
+ * @template TExtend, TProto
  * @overload
- * @param {string} name - model name
- * @param {string|T & Model} extend - parent model name
- * @param {T & Model} proto - model prototype
- * @return {T & Model} created model
+ * @param {string} name - model namespace
+ * @param {TExtend} extend - parent model namespace
+ * @param {TProto} proto - model prototype
+ * @returns {typeof Class & TExtend & TProto} - return model
+ */
+
+/**
+ * @param {string} name
+ * @param {any} extend
+ * @param {any} [proto]
  */
 function createModel(name, extend, proto) {
   if (modelRegistry[name]) {
@@ -1114,18 +1131,26 @@ function cleanControls(force) {
 }
 
 /**
- * @template {Record<string,any>} T
- *
+ * @template TProto
  * @overload
- * @param {string} name - control name
- * @param {T & Control} proto - control prototype
- * @return {T & Control} created control
- *
+ * @param {string} name - control namespace
+ * @param {TProto} proto - control prototype
+ * @returns {typeof Class & TProto} - return control
+ */
+
+/**
+ * @template TExtend, TProto
  * @overload
- * @param {string} name - control name
- * @param {string|T & Control} extend - parent control name
- * @param {T & Control} proto - control prototype
- * @return {T & Control} created control
+ * @param {string} name - control namespace
+ * @param {TExtend} extend - parent control namespace
+ * @param {TProto} proto - control prototype
+ * @returns {typeof Class & TExtend & TProto} - return control
+ */
+
+/**
+ * @param {string} name
+ * @param {any} extend
+ * @param {any} [proto]
  */
 function createControl(name, extend, proto) {
   if (controlRegistry[name]) {

@@ -101,17 +101,26 @@ function extend(instance, name) {
 Class.extend = extend
 
 /**
- * @template T
+ * @template TProto
  * @overload
- * @param {string} name - class name
- * @param {T} proto - class prototype
- * @return {typeof Class & {extend: extend} & T} created class
- *
+ * @param {string} name - class namespace
+ * @param {TProto} proto - class prototype
+ * @returns {typeof Class & TProto} - return class
+ */
+
+/**
+ * @template TExtend, TProto
  * @overload
- * @param {string} name - class name
- * @param {string|T} extend - parent class name
- * @param {T} proto - class prototype
- * @return {typeof Class & {extend: extend} & T} created class
+ * @param {string} name - class namespace
+ * @param {TExtend} extend - parent class namespace
+ * @param {TProto} proto - class prototype
+ * @returns {typeof Class & TExtend & TProto} - return class
+ */
+
+/**
+ * @param {string} name
+ * @param {any} extend
+ * @param {any} [proto]
  */
 export function createClass(name, extend, proto) {
   if (classRegistry[name]) {

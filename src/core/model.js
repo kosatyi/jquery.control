@@ -108,18 +108,26 @@ const Model = Class.extend({
   },
 })
 /**
- * @template {Record<string,any>} T
- *
+ * @template TProto
  * @overload
- * @param {string} name - model name
- * @param {T & Model} proto - model prototype
- * @return {T & Model} created model
- *
+ * @param {string} name - model namespace
+ * @param {TProto} proto - model prototype
+ * @returns {typeof Class & TProto} - return model
+ */
+
+/**
+ * @template TExtend, TProto
  * @overload
- * @param {string} name - model name
- * @param {string|T & Model} extend - parent model name
- * @param {T & Model} proto - model prototype
- * @return {T & Model} created model
+ * @param {string} name - model namespace
+ * @param {TExtend} extend - parent model namespace
+ * @param {TProto} proto - model prototype
+ * @returns {typeof Class & TExtend & TProto} - return model
+ */
+
+/**
+ * @param {string} name
+ * @param {any} extend
+ * @param {any} [proto]
  */
 function createModel(name, extend, proto) {
   if (modelRegistry[name]) {
