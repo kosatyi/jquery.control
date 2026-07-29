@@ -82,10 +82,14 @@ Class.prototype = {
   },
 }
 /**
+ * @typedef {typeof Class.prototype} IClassPrototype
+ */
+
+/**
  * @template T
  * @param {T} instance
  * @param {string} [name]
- * @returns {typeof Class & {extend: extend} & T}
+ * @returns {T & Class}
  */
 function extend(instance, name) {
   function Class() {
@@ -101,11 +105,15 @@ function extend(instance, name) {
 Class.extend = extend
 
 /**
+ * @typedef {typeof Class} IClass
+ */
+
+/**
  * @template TProto
  * @overload
  * @param {string} name - class namespace
- * @param {TProto} proto - class prototype
- * @returns {typeof Class & TProto} - return class
+ * @param {TProto & ThisType<IClass & TProto>} proto - class prototype
+ * @returns {TProto} - return class
  */
 
 /**
@@ -113,8 +121,8 @@ Class.extend = extend
  * @overload
  * @param {string} name - class namespace
  * @param {TExtend} extend - parent class namespace
- * @param {TProto} proto - class prototype
- * @returns {typeof Class & TExtend & TProto} - return class
+ * @param {TProto & ThisType<IClass & TProto>} proto - class prototype
+ * @returns {TExtend & TProto} - return class
  */
 
 /**

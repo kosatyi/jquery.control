@@ -2,7 +2,6 @@ import { createClass, getClass } from './class.js'
 import { createModel, getModel } from './model.js'
 import { UrlLocation } from './location.js'
 import { pathToRegexp, pathMatch } from './utils.js'
-
 /**
  *
  * @type {{hashchange: function(run: function)}}

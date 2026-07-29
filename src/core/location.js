@@ -2,13 +2,17 @@ import { deparam } from './deparam.js'
 
 let silenceEvent = false
 
-export const UrlLocation = {
+/** @function */
+function LocationHander() {
+  this.callbacks = []
+}
+
+LocationHander.prototype = {
   prefix: '#',
   type: 'hash',
   event: 'hashchange',
-  callbacks: [],
   initialize: false,
-  url: function (url, replace) {
+  url(url, replace) {
     location[replace === true ? 'replace' : 'assign'](url)
     return this
   },
@@ -113,3 +117,5 @@ export const UrlLocation = {
     return this
   },
 }
+
+export const UrlLocation = new LocationHander()

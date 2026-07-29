@@ -189,10 +189,14 @@
     }
   };
   /**
+   * @typedef {typeof Class.prototype} IClassPrototype
+   */
+
+  /**
    * @template T
    * @param {T} instance
    * @param {string} [name]
-   * @returns {typeof Class & {extend: extend} & T}
+   * @returns {T & Class}
    */
   function extend(instance, name) {
     function Class() {
@@ -207,11 +211,15 @@
   Class.extend = extend;
 
   /**
+   * @typedef {typeof Class} IClass
+   */
+
+  /**
    * @template TProto
    * @overload
    * @param {string} name - class namespace
-   * @param {TProto} proto - class prototype
-   * @returns {typeof Class & TProto} - return class
+   * @param {TProto & ThisType<IClass & TProto>} proto - class prototype
+   * @returns {TProto} - return class
    */
 
   /**
@@ -219,8 +227,8 @@
    * @overload
    * @param {string} name - class namespace
    * @param {TExtend} extend - parent class namespace
-   * @param {TProto} proto - class prototype
-   * @returns {typeof Class & TExtend & TProto} - return class
+   * @param {TProto & ThisType<IClass & TProto>} proto - class prototype
+   * @returns {TExtend & TProto} - return class
    */
 
   /**
@@ -386,13 +394,17 @@
   }
 
   let silenceEvent = false;
-  const UrlLocation = {
+
+  /** @function */
+  function LocationHander() {
+    this.callbacks = [];
+  }
+  LocationHander.prototype = {
     prefix: '#',
     type: 'hash',
     event: 'hashchange',
-    callbacks: [],
     initialize: false,
-    url: function (url, replace) {
+    url(url, replace) {
       location[replace === true ? 'replace' : 'assign'](url);
       return this;
     },
@@ -494,17 +506,17 @@
       return this;
     }
   };
+  const UrlLocation = new LocationHander();
 
   /**
    * @template {string} T
-   * @type {{T:Model}}
+   * @type {{T:IModel}}
    */
   const modelRegistry = {};
-  /**
-   * @name Model
-   */
   const Model = Class.extend({
-    forEach,
+    forEach(object, callback, thisArg) {
+      return forEach(object, callback, thisArg);
+    },
     init(data) {
       this.extend(data);
     },
@@ -591,12 +603,17 @@
       return JSON.stringify(this.serialize());
     }
   });
+
+  /**
+   * @typedef {typeof Model} IModel
+   */
+
   /**
    * @template TProto
    * @overload
    * @param {string} name - model namespace
-   * @param {TProto} proto - model prototype
-   * @returns {typeof Class & TProto} - return model
+   * @param {TProto & ThisType<IModel & TProto>} proto - model prototype
+   * @returns {IModel & TProto} - return model
    */
 
   /**
@@ -604,8 +621,8 @@
    * @overload
    * @param {string} name - model namespace
    * @param {TExtend} extend - parent model namespace
-   * @param {TProto} proto - model prototype
-   * @returns {typeof Class & TExtend & TProto} - return model
+   * @param {TProto & ThisType<IModel & TProto>} proto - model prototype
+   * @returns {IModel & TExtend & TProto} - return model
    */
 
   /**
@@ -903,92 +920,43 @@
    * @type {Record<T,typeof Control>}
    */
   const controlRegistry = {};
-  /**
-   * @type Control[]
-   */
   const controls = [];
-  //
   const ATTR = 'control';
   const ATTR_SELECTOR = '[' + ATTR + ']';
-  //
-  /**
-   * @name Control
-   */
   const Control = Class.extend({
     window: jQuery(window),
     document: jQuery(document),
-    /**
-     * @param f
-     * @param s
-     * @param p
-     * @returns {*}
-     * @private
-     */
     _addProxy_(f, s, p) {
       if (p.length === f) p[f - 1] = this.proxy(p[f - 1]);
       if (p.length === s) p[s - 1] = this.proxy(p[s - 1]);
       return p;
     },
-    /**
-     *
-     * @param type
-     * @param params
-     * @returns Control
-     * @private
-     */
     _event_(type, params) {
       let args = this.toArray(params);
       args = this._addProxy_(2, 3, args);
       this.element[type].apply(this.element, args);
       return this;
     },
-    /**
-     * @constructor
-     * @param element
-     */
     init(element) {
       this.pushInstance();
       this.initElement(element);
       this.create(element);
     },
-    /**
-     *
-     */
     pushInstance() {
       controls.push(this);
     },
-    /**
-     *
-     * @param element
-     */
     initElement(element) {
       this.element = jQuery(element);
     },
-    /**
-     *
-     * @param element
-     */
     create(element) {},
-    /**
-     *
-     * @param {*} arr
-     * @returns {*[]}
-     */
     toArray(arr) {
       return Array.prototype.slice.call(arr);
     },
-    /**
-     *
-     */
     initBindings() {
       if (!this._bindings_) {
         this._bindings_ = [];
       }
     },
-    /**
-     *
-     * @param args
-     */
     addBinding(args) {
       this.initBindings();
       this._bindings_.push([].concat(args));
@@ -1012,19 +980,9 @@
       }
       return this._proxy_cache_method_[fn];
     },
-    /**
-     * @returns {jQuery}
-     */
     find() {
       return this.element.find.apply(this.element, arguments);
     },
-    /**
-     *
-     * @param {string} tag
-     * @param {string} [className]
-     * @param {Object<string,string>} [attrs]
-     * @returns {jQuery}
-     */
     el(tag, className, attrs) {
       const el = jQuery(document.createElement(tag));
       if (className) el.addClass(className);
@@ -1110,6 +1068,11 @@
       return document.contains(this.element.get(0)) === false;
     }
   });
+
+  /**
+   * @typedef {typeof Control} IControl
+   */
+
   function sortControls(a, b) {
     let c = a.querySelectorAll(ATTR_SELECTOR).length,
       d = b.querySelectorAll(ATTR_SELECTOR).length;
@@ -1130,8 +1093,8 @@
    * @template TProto
    * @overload
    * @param {string} name - control namespace
-   * @param {TProto} proto - control prototype
-   * @returns {typeof Class & TProto} - return control
+   * @param {TProto & ThisType<IControl & TProto>} proto - control prototype
+   * @returns {IControl & TProto} - return control
    */
 
   /**
@@ -1139,8 +1102,8 @@
    * @overload
    * @param {string} name - control namespace
    * @param {TExtend} extend - parent control namespace
-   * @param {TProto} proto - control prototype
-   * @returns {typeof Class & TExtend & TProto} - return control
+   * @param {TProto & ThisType<IControl & TProto>} proto - control prototype
+   * @returns {IControl & TProto & TExtend} - return control
    */
 
   /**
@@ -1164,7 +1127,7 @@
   /**
    * @template {string} T
    * @param {T} name
-   * @returns {controlRegistry[T] & Control}
+   * @returns {controlRegistry[T] & IControl}
    */
 
   function initControl(name, ...args) {

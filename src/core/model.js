@@ -6,17 +6,17 @@ import {
   forEach,
   sortObject,
   isFunction,
-} from './utils'
+} from './utils.js'
 /**
  * @template {string} T
- * @type {{T:Model}}
+ * @type {{T:IModel}}
  */
 const modelRegistry = {}
-/**
- * @name Model
- */
+
 const Model = Class.extend({
-  forEach,
+  forEach(object, callback, thisArg) {
+    return forEach(object, callback, thisArg)
+  },
   init(data) {
     this.extend(data)
   },
@@ -107,12 +107,17 @@ const Model = Class.extend({
     return JSON.stringify(this.serialize())
   },
 })
+
+/**
+ * @typedef {typeof Model} IModel
+ */
+
 /**
  * @template TProto
  * @overload
  * @param {string} name - model namespace
- * @param {TProto} proto - model prototype
- * @returns {typeof Class & TProto} - return model
+ * @param {TProto & ThisType<IModel & TProto>} proto - model prototype
+ * @returns {IModel & TProto} - return model
  */
 
 /**
@@ -120,8 +125,8 @@ const Model = Class.extend({
  * @overload
  * @param {string} name - model namespace
  * @param {TExtend} extend - parent model namespace
- * @param {TProto} proto - model prototype
- * @returns {typeof Class & TExtend & TProto} - return model
+ * @param {TProto & ThisType<IModel & TProto>} proto - model prototype
+ * @returns {IModel & TExtend & TProto} - return model
  */
 
 /**

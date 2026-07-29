@@ -7,92 +7,46 @@ import { arrayEqual } from './utils.js'
  * @type {Record<T,typeof Control>}
  */
 const controlRegistry = {}
-/**
- * @type Control[]
- */
+
 const controls = []
-//
+
 const ATTR = 'control'
 const ATTR_SELECTOR = '[' + ATTR + ']'
-//
-/**
- * @name Control
- */
+
 export const Control = Class.extend({
   window: jQuery(window),
   document: jQuery(document),
-  /**
-   * @param f
-   * @param s
-   * @param p
-   * @returns {*}
-   * @private
-   */
   _addProxy_(f, s, p) {
     if (p.length === f) p[f - 1] = this.proxy(p[f - 1])
     if (p.length === s) p[s - 1] = this.proxy(p[s - 1])
     return p
   },
-  /**
-   *
-   * @param type
-   * @param params
-   * @returns Control
-   * @private
-   */
   _event_(type, params) {
     let args = this.toArray(params)
     args = this._addProxy_(2, 3, args)
     this.element[type].apply(this.element, args)
     return this
   },
-  /**
-   * @constructor
-   * @param element
-   */
   init(element) {
     this.pushInstance()
     this.initElement(element)
     this.create(element)
   },
-  /**
-   *
-   */
   pushInstance() {
     controls.push(this)
   },
-  /**
-   *
-   * @param element
-   */
   initElement(element) {
     this.element = jQuery(element)
   },
-  /**
-   *
-   * @param element
-   */
   create(element) {},
-  /**
-   *
-   * @param {*} arr
-   * @returns {*[]}
-   */
   toArray(arr) {
     return Array.prototype.slice.call(arr)
   },
-  /**
-   *
-   */
   initBindings() {
     if (!this._bindings_) {
       this._bindings_ = []
     }
   },
-  /**
-   *
-   * @param args
-   */
   addBinding(args) {
     this.initBindings()
     this._bindings_.push([].concat(args))
@@ -116,19 +70,9 @@ export const Control = Class.extend({
     }
     return this._proxy_cache_method_[fn]
   },
-  /**
-   * @returns {jQuery}
-   */
   find() {
     return this.element.find.apply(this.element, arguments)
   },
-  /**
-   *
-   * @param {string} tag
-   * @param {string} [className]
-   * @param {Object<string,string>} [attrs]
-   * @returns {jQuery}
-   */
   el(tag, className, attrs) {
     const el = jQuery(document.createElement(tag))
     if (className) el.addClass(className)
@@ -217,6 +161,10 @@ export const Control = Class.extend({
   },
 })
 
+/**
+ * @typedef {typeof Control} IControl
+ */
+
 export function sortControls(a, b) {
   let c = a.querySelectorAll(ATTR_SELECTOR).length,
     d = b.querySelectorAll(ATTR_SELECTOR).length
@@ -238,8 +186,8 @@ export function cleanControls(force) {
  * @template TProto
  * @overload
  * @param {string} name - control namespace
- * @param {TProto} proto - control prototype
- * @returns {typeof Class & TProto} - return control
+ * @param {TProto & ThisType<IControl & TProto>} proto - control prototype
+ * @returns {IControl & TProto} - return control
  */
 
 /**
@@ -247,8 +195,8 @@ export function cleanControls(force) {
  * @overload
  * @param {string} name - control namespace
  * @param {TExtend} extend - parent control namespace
- * @param {TProto} proto - control prototype
- * @returns {typeof Class & TExtend & TProto} - return control
+ * @param {TProto & ThisType<IControl & TProto>} proto - control prototype
+ * @returns {IControl & TProto & TExtend} - return control
  */
 
 /**
@@ -275,7 +223,7 @@ export function createControl(name, extend, proto) {
 /**
  * @template {string} T
  * @param {T} name
- * @returns {controlRegistry[T] & Control}
+ * @returns {controlRegistry[T] & IControl}
  */
 
 export function initControl(name, ...args) {

@@ -11,221 +11,45 @@ declare class Class {
 declare namespace Class {
     export { extend };
 }
-declare function createClass<TProto>(name: string, proto: TProto): typeof Class & TProto;
-declare function createClass<TExtend, TProto>(name: string, extend: TExtend, proto: TProto): typeof Class & TExtend & TProto;
+declare function createClass<TProto>(name: string, proto: TProto & ThisType<IClass & TProto>): TProto;
+declare function createClass<TExtend, TProto>(name: string, extend: TExtend, proto: TProto & ThisType<IClass & TProto>): TExtend & TProto;
 declare function getClass(name: string, data: Record<string, any>): Class;
-declare function extend<T>(instance: T, name?: string): typeof Class & {
-    extend: typeof extend;
-} & T;
+type IClass = typeof Class;
+declare function extend<T>(instance: T, name?: string): T & Class;
 
-declare namespace UrlLocation {
-    let prefix: string;
-    let type: string;
-    let event: string;
-    let callbacks: never[];
-    let initialize: boolean;
-    function url(url: any, replace: any): {
-        prefix: string;
-        type: string;
-        event: string;
-        callbacks: never[];
-        initialize: boolean;
-        url: (url: any, replace: any) => any;
-        getSilence(): boolean;
-        setSilence(value: any): any;
-        normalize(url: any): string;
-        assign(url: any, silence: any): any;
-        replace(url: any, silence: any): any;
-        route(route: any, silence: any): any;
-        reload(): any;
-        origin(): string;
-        host(): string;
-        href(): any;
-        indexOf(str: any, index: any): boolean;
-        part(index: any): any;
-        query(value: any, replace: any, silence: any, ...args: any[]): {} | undefined;
-        path(value: any, replace: any, silence: any, ...args: any[]): any;
-        json(value: any, replace: any, silence: any, ...args: any[]): any;
-        bind(callback: any): void;
-        unbind(callback: any): void;
-        change(): any;
-    };
-    function getSilence(): boolean;
-    function setSilence(value: any): {
-        prefix: string;
-        type: string;
-        event: string;
-        callbacks: never[];
-        initialize: boolean;
-        url: (url: any, replace: any) => any;
-        getSilence(): boolean;
-        setSilence(value: any): any;
-        normalize(url: any): string;
-        assign(url: any, silence: any): any;
-        replace(url: any, silence: any): any;
-        route(route: any, silence: any): any;
-        reload(): any;
-        origin(): string;
-        host(): string;
-        href(): any;
-        indexOf(str: any, index: any): boolean;
-        part(index: any): any;
-        query(value: any, replace: any, silence: any, ...args: any[]): {} | undefined;
-        path(value: any, replace: any, silence: any, ...args: any[]): any;
-        json(value: any, replace: any, silence: any, ...args: any[]): any;
-        bind(callback: any): void;
-        unbind(callback: any): void;
-        change(): any;
-    };
-    function normalize(url: any): string;
-    function assign(url: any, silence: any): {
-        prefix: string;
-        type: string;
-        event: string;
-        callbacks: never[];
-        initialize: boolean;
-        url: (url: any, replace: any) => any;
-        getSilence(): boolean;
-        setSilence(value: any): any;
-        normalize(url: any): string;
-        assign(url: any, silence: any): any;
-        replace(url: any, silence: any): any;
-        route(route: any, silence: any): any;
-        reload(): any;
-        origin(): string;
-        host(): string;
-        href(): any;
-        indexOf(str: any, index: any): boolean;
-        part(index: any): any;
-        query(value: any, replace: any, silence: any, ...args: any[]): {} | undefined;
-        path(value: any, replace: any, silence: any, ...args: any[]): any;
-        json(value: any, replace: any, silence: any, ...args: any[]): any;
-        bind(callback: any): void;
-        unbind(callback: any): void;
-        change(): any;
-    };
-    function replace(url: any, silence: any): {
-        prefix: string;
-        type: string;
-        event: string;
-        callbacks: never[];
-        initialize: boolean;
-        url: (url: any, replace: any) => any;
-        getSilence(): boolean;
-        setSilence(value: any): any;
-        normalize(url: any): string;
-        assign(url: any, silence: any): any;
-        replace(url: any, silence: any): any;
-        route(route: any, silence: any): any;
-        reload(): any;
-        origin(): string;
-        host(): string;
-        href(): any;
-        indexOf(str: any, index: any): boolean;
-        part(index: any): any;
-        query(value: any, replace: any, silence: any, ...args: any[]): {} | undefined;
-        path(value: any, replace: any, silence: any, ...args: any[]): any;
-        json(value: any, replace: any, silence: any, ...args: any[]): any;
-        bind(callback: any): void;
-        unbind(callback: any): void;
-        change(): any;
-    };
-    function route(route: any, silence: any): {
-        prefix: string;
-        type: string;
-        event: string;
-        callbacks: never[];
-        initialize: boolean;
-        url: (url: any, replace: any) => any;
-        getSilence(): boolean;
-        setSilence(value: any): any;
-        normalize(url: any): string;
-        assign(url: any, silence: any): any;
-        replace(url: any, silence: any): any;
-        route(route: any, silence: any): any;
-        reload(): any;
-        origin(): string;
-        host(): string;
-        href(): any;
-        indexOf(str: any, index: any): boolean;
-        part(index: any): any;
-        query(value: any, replace: any, silence: any, ...args: any[]): {} | undefined;
-        path(value: any, replace: any, silence: any, ...args: any[]): any;
-        json(value: any, replace: any, silence: any, ...args: any[]): any;
-        bind(callback: any): void;
-        unbind(callback: any): void;
-        change(): any;
-    };
-    function reload(): {
-        prefix: string;
-        type: string;
-        event: string;
-        callbacks: never[];
-        initialize: boolean;
-        url: (url: any, replace: any) => any;
-        getSilence(): boolean;
-        setSilence(value: any): any;
-        normalize(url: any): string;
-        assign(url: any, silence: any): any;
-        replace(url: any, silence: any): any;
-        route(route: any, silence: any): any;
-        reload(): any;
-        origin(): string;
-        host(): string;
-        href(): any;
-        indexOf(str: any, index: any): boolean;
-        part(index: any): any;
-        query(value: any, replace: any, silence: any, ...args: any[]): {} | undefined;
-        path(value: any, replace: any, silence: any, ...args: any[]): any;
-        json(value: any, replace: any, silence: any, ...args: any[]): any;
-        bind(callback: any): void;
-        unbind(callback: any): void;
-        change(): any;
-    };
-    function origin(): string;
-    function host(): string;
-    function href(): any;
-    function indexOf(str: any, index: any): boolean;
-    function part(index: any): any;
-    function query(value: any, replace: any, silence: any, ...args: any[]): {} | undefined;
-    function path(value: any, replace: any, silence: any, ...args: any[]): any;
-    function json(value: any, replace: any, silence: any, ...args: any[]): any;
-    function bind(callback: any): void;
-    function unbind(callback: any): void;
-    function change(): {
-        prefix: string;
-        type: string;
-        event: string;
-        callbacks: never[];
-        initialize: boolean;
-        url: (url: any, replace: any) => any;
-        getSilence(): boolean;
-        setSilence(value: any): any;
-        normalize(url: any): string;
-        assign(url: any, silence: any): any;
-        replace(url: any, silence: any): any;
-        route(route: any, silence: any): any;
-        reload(): any;
-        origin(): string;
-        host(): string;
-        href(): any;
-        indexOf(str: any, index: any): boolean;
-        part(index: any): any;
-        query(value: any, replace: any, silence: any, ...args: any[]): {} | undefined;
-        path(value: any, replace: any, silence: any, ...args: any[]): any;
-        json(value: any, replace: any, silence: any, ...args: any[]): any;
-        bind(callback: any): void;
-        unbind(callback: any): void;
-        change(): any;
-    };
+declare const UrlLocation: LocationHander;
+declare function LocationHander(): void;
+declare class LocationHander {
+    callbacks: any[];
+    prefix: string;
+    type: string;
+    event: string;
+    initialize: boolean;
+    url(url: any, replace: any): this;
+    getSilence(): boolean;
+    setSilence(value: any): this;
+    normalize(url: any): string;
+    assign(url: any, silence: any): this;
+    replace(url: any, silence: any): this;
+    route(route: any, silence: any): this;
+    reload(): this;
+    origin(): string;
+    host(): string;
+    href(): any;
+    indexOf(str: any, index: any): boolean;
+    part(index: any): any;
+    query(value: any, replace: any, silence: any, ...args: any[]): {} | undefined;
+    path(value: any, replace: any, silence: any, ...args: any[]): any;
+    json(value: any, replace: any, silence: any, ...args: any[]): any;
+    bind(callback: any): void;
+    changeHandler: any;
+    unbind(callback: any): void;
+    change(): this;
 }
 
-declare const Model: typeof Class & {
-    extend: <T_1>(instance: T_1, name?: string) => typeof Class & {
-        extend: any;
-    } & T_1;
-} & {
-    forEach: any;
+type IModel = typeof Model;
+declare const Model: {
+    forEach(object: any, callback: any, thisArg: any): void;
     init(data: any): void;
     extend(data: any): void;
     alt(prop: any, defaults: any): any;
@@ -236,19 +60,16 @@ declare const Model: typeof Class & {
     each(...args: any[]): void;
     serialize(): any;
     stringify: () => string;
-};
+} & Class;
 declare function getModel<T_1 extends string>(name: T_1, data?: object): any;
-declare function createModel<TProto>(name: string, proto: TProto): typeof Class & TProto;
-declare function createModel<TExtend, TProto>(name: string, extend: TExtend, proto: TProto): typeof Class & TExtend & TProto;
+declare function createModel<TProto>(name: string, proto: TProto & ThisType<IModel & TProto>): IModel & TProto;
+declare function createModel<TExtend, TProto>(name: string, extend: TExtend, proto: TProto & ThisType<IModel & TProto>): IModel & TExtend & TProto;
 
 declare function cleanControls(force: any): void;
-declare function createControl<TProto>(name: string, proto: TProto): typeof Class & TProto;
-declare function createControl<TExtend, TProto>(name: string, extend: TExtend, proto: TProto): typeof Class & TExtend & TProto;
-declare function initControl<T_1 extends string>(name: T_1, ...args: any[]): any & (typeof Class & {
-    extend: <T_2>(instance: T_2, name?: string) => typeof Class & {
-        extend: any;
-    } & T_2;
-} & {
+declare function createControl<TProto>(name: string, proto: TProto & ThisType<IControl & TProto>): IControl & TProto;
+declare function createControl<TExtend, TProto>(name: string, extend: TExtend, proto: TProto & ThisType<IControl & TProto>): IControl & TProto & TExtend;
+declare function initControl<T_1 extends string>(name: T_1, ...args: any[]): any & IControl;
+declare const Control: {
     window: any;
     document: any;
     _addProxy_(f: any, s: any, p: any): any;
@@ -262,9 +83,7 @@ declare function initControl<T_1 extends string>(name: T_1, ...args: any[]): any
     addBinding(args: any): void;
     proxy(fn: string | Function): Function;
     find(...args: any[]): any;
-    el(tag: string, className?: string, attrs?: {
-        [x: string]: string;
-    }): any;
+    el(tag: any, className: any, attrs: any): any;
     clearProxyCache(): void;
     bind(...args: any[]): any;
     unbind(...args: any[]): any;
@@ -276,55 +95,62 @@ declare function initControl<T_1 extends string>(name: T_1, ...args: any[]): any
     clearDelayList(): true | undefined;
     destroy(): void;
     canBeDestroyed(): boolean;
-});
-declare const Control: typeof Class & {
-    extend: <T_1>(instance: T_1, name?: string) => typeof Class & {
-        extend: any;
-    } & T_1;
-} & {
-    window: any;
-    document: any;
-    _addProxy_(f: any, s: any, p: any): any;
-    _event_(type: any, params: any): any;
-    init(element: any): void;
-    pushInstance(): void;
-    initElement(element: any): void;
-    create(element: any): void;
-    toArray(arr: any): any[];
-    initBindings(): void;
-    addBinding(args: any): void;
-    proxy(fn: string | Function): Function;
-    find(...args: any[]): any;
-    el(tag: string, className?: string, attrs?: {
-        [x: string]: string;
-    }): any;
-    clearProxyCache(): void;
-    bind(...args: any[]): any;
-    unbind(...args: any[]): any;
-    unbindAll(): any;
-    on(...args: any[]): any;
-    off(...args: any[]): any;
-    trigger(name: any, ...args: any[]): any;
-    delay(callback: any, time: any, ...args: any[]): any;
-    clearDelayList(): true | undefined;
-    destroy(): void;
-    canBeDestroyed(): boolean;
-};
+} & Class;
+type IControl = typeof Control;
 
-declare const Router: typeof Class & {
-    init(): void;
-    prepare(): void;
-    route(path: any): any;
-    use(path: any): any;
-    before(fn: any): any;
-    after(fn: any): any;
-    call(_context: any, request: any, response: any, next: any): void;
-    apply(context: any, params: any): void;
-    process(list: any, complete: any): void;
-    start(route: any, complete: any): void;
-    find(path: any, complete: any): void;
-    listen(callback: any): any;
-};
+declare namespace Router {
+    function init(): void;
+    function prepare(): void;
+    function route(path: any): any;
+    function use(path: any): any;
+    function before(fn: any): typeof Class & {
+        init(): void;
+        prepare(): void;
+        route(path: any): any;
+        use(path: any): any;
+        before(fn: any): typeof Class & any;
+        after(fn: any): typeof Class & any;
+        call(_context: any, request: any, response: any, next: any): void;
+        apply(context: any, params: any): void;
+        process(list: any, complete: any): void;
+        start(route: any, complete: any): void;
+        find(path: any, complete: any): void;
+        listen(callback: any): typeof Class & any;
+    };
+    function after(fn: any): typeof Class & {
+        init(): void;
+        prepare(): void;
+        route(path: any): any;
+        use(path: any): any;
+        before(fn: any): typeof Class & any;
+        after(fn: any): typeof Class & any;
+        call(_context: any, request: any, response: any, next: any): void;
+        apply(context: any, params: any): void;
+        process(list: any, complete: any): void;
+        start(route: any, complete: any): void;
+        find(path: any, complete: any): void;
+        listen(callback: any): typeof Class & any;
+    };
+    function call(_context: any, request: any, response: any, next: any): void;
+    function apply(context: any, params: any): void;
+    function process(list: any, complete: any): void;
+    function start(route: any, complete: any): void;
+    function find(path: any, complete: any): void;
+    function listen(callback: any): typeof Class & {
+        init(): void;
+        prepare(): void;
+        route(path: any): any;
+        use(path: any): any;
+        before(fn: any): typeof Class & any;
+        after(fn: any): typeof Class & any;
+        call(_context: any, request: any, response: any, next: any): void;
+        apply(context: any, params: any): void;
+        process(list: any, complete: any): void;
+        start(route: any, complete: any): void;
+        find(path: any, complete: any): void;
+        listen(callback: any): typeof Class & any;
+    };
+}
 
 declare function pathToRegexp(path: any): RegExp;
 declare function pathMatch(regexp: any, path: any): {} | boolean;
