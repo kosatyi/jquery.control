@@ -124,134 +124,143 @@ function pathMatch(regexp, path) {
   return params;
 }
 
-const classRegistry = {};
-const initState = {
-  value: false
-};
-const hasSuper = fn => {
-  return !!~fn.toString().indexOf('this._super(');
-};
-const newConstructor = function (parent, params) {
-  const a = [null];
-  a.push.apply(a, params);
-  return Function.bind.apply(parent, a);
-};
-function newInstance(parent, params, extend) {
-  const Constructor = newConstructor(parent, params);
-  const instance = new Constructor();
-  return instance;
-}
-const superMethod = function (parent, name, method) {
-  return function () {
-    let temp = this._super,
-      result;
-    this._super = parent[name];
-    result = method.apply(this, arguments);
-    this._super = temp;
-    return result;
-  };
-};
-const assign = function (target, instance) {
-  let prop,
-    proto,
-    parent = target.prototype;
-  initState.value = true;
-  proto = new target();
-  initState.value = false;
-  for (prop in instance) {
-    if (instance.hasOwnProperty(prop)) {
-      if (isFunction(parent[prop]) && isFunction(instance[prop]) && hasSuper(instance[prop])) {
-        proto[prop] = superMethod(parent, prop, instance[prop]);
+/**
+ * @template [TInstance=Class]
+ * @typedef {(new (...args: any[]) => TInstance) & {
+ *   extend: <TSub>(instance: TSub & ThisType<TInstance & TSub>, name?: string) => SubClassConstructor<TInstance & TSub>
+ *   create: <TSub>(instance: TSub & ThisType<TInstance & TSub>, name?: string) => SubClassConstructor<TInstance & TSub>
+ * }} SubClassConstructor
+ */
+
+class Class {
+  constructor(...args) {
+    if (typeof this.init === 'function') {
+      this.init.apply(this, args);
+    }
+  }
+
+  /** @param {...any} args */
+  init(...args) {}
+
+  /** @param {...any} args */
+  _super(...args) {}
+
+  /**
+   * @param {...any} args
+   * @returns {this}
+   */
+  instance(...args) {
+    const Constructor = /** @type {new (...a: any[]) => this} */
+    this.constructor;
+    return new Constructor(...args);
+  }
+
+  /**
+   * @param {string | Function} fn
+   * @returns {(...args: any[]) => any}
+   */
+  proxy(fn) {
+    const callback = typeof fn === 'string' ? this[fn] : fn;
+    const cx = this;
+    return function () {
+      return callback.apply(cx, [this, ...arguments]);
+    };
+  }
+
+  /**
+   * @template TBase, TSub
+   * @this {new (...args: any[]) => TBase}
+   * @param {TSub & ThisType<TBase & TSub>} instance
+   * @param {string} [name]
+   * @returns {SubClassConstructor<TBase & TSub>}
+   */
+  static extend(instance, name) {
+    const Parent = this;
+    const parentProto = Parent.prototype;
+    class SubClass extends Parent {
+      constructor(...args) {
+        super(...args);
+      }
+    }
+    const proto = SubClass.prototype;
+    proto.$className = name;
+    for (const prop of Object.keys(instance)) {
+      if (typeof parentProto[prop] === 'function' && typeof instance[prop] === 'function' && instance[prop].toString().indexOf('this._super(') !== -1) {
+        proto[prop] = function (parent, propName, method) {
+          return function () {
+            const temp = this._super;
+            this._super = parent[propName];
+            const result = method.apply(this, arguments);
+            this._super = temp;
+            return result;
+          };
+        }(parentProto, prop, instance[prop]);
       } else {
         proto[prop] = instance[prop];
       }
     }
+    return /** @type {any} */SubClass;
   }
-  return proto;
-};
-function Class() {}
-Class.prototype = {
-  _super() {},
-  instance() {
-    return newInstance(this.constructor, arguments);
-  },
-  proxy(fn) {
-    fn = typeof fn == 'string' ? this[fn] : fn;
-    return function (cx, cb) {
-      return function () {
-        return cb.apply(cx, [this].concat([].slice.call(arguments)));
-      };
-    }(this, fn);
-  }
-};
-/**
- * @typedef {typeof Class.prototype} IClassPrototype
- */
 
-/**
- * @template T
- * @param {T} instance
- * @param {string} [name]
- * @returns {T & Class}
- */
-function extend(instance, name) {
-  function Class() {
-    if (!initState.value && this.init) this.init.apply(this, arguments);
+  /**
+   * @template TBase, TSub
+   * @this {new (...args: any[]) => TBase}
+   * @param {TSub & ThisType<TBase & TSub>} instance
+   * @param {string} [name]
+   * @returns {SubClassConstructor<TBase & TSub>}
+   */
+  static create(instance, name) {
+    return /** @type {any} */this.extend(instance, name);
   }
-  Class.prototype = assign(this, instance);
-  Class.prototype.$className = name;
-  Class.prototype.constructor = Class;
-  Class.extend = extend;
-  return /** @type {any} */Class;
 }
-Class.extend = extend;
+
+/** @type {Record<string, SubClassConstructor<any>>} */
+const classRegistry = {};
 
 /**
- * @typedef {typeof Class} IClass
+ * @template {Record<string, any>} TProto
+ * @overload
+ * @param {string} name
+ * @param {TProto & ThisType<Class & TProto>} proto
+ * @returns {SubClassConstructor<Class & TProto>}
  */
 
 /**
- * @template TProto
+ * @template {Record<string, any>} TProto
+ * @template {Record<string, any>} [TExtend=Class]
  * @overload
- * @param {string} name - class namespace
- * @param {TProto & ThisType<IClass & TProto>} proto - class prototype
- * @returns {TProto} - return class
- */
-
-/**
- * @template TExtend, TProto
- * @overload
- * @param {string} name - class namespace
- * @param {TExtend} extend - parent class namespace
- * @param {TProto & ThisType<IClass & TProto>} proto - class prototype
- * @returns {TExtend & TProto} - return class
+ * @param {string} name
+ * @param {string} extend
+ * @param {TProto & ThisType<Class & TExtend & TProto>} proto
+ * @returns {SubClassConstructor<Class & TExtend & TProto>}
  */
 
 /**
  * @param {string} name
- * @param {any} extend
- * @param {any} [proto]
+ * @param {string | Record<string, any>} extend
+ * @param {Record<string, any>} [proto]
+ * @returns {SubClassConstructor<any>}
  */
 function createClass(name, extend, proto) {
   if (classRegistry[name]) {
     return classRegistry[name];
   }
-  /**
-   * @type {extend & proto}
-   * @extends Class
-   */
-  classRegistry[name] = (proto ? classRegistry[extend] : Class).extend(proto ? proto : extend, name);
+  const parent = typeof extend === 'string' ? classRegistry[extend] : (/** @type {SubClassConstructor<Class>} */
+  /** @type {unknown} */Class);
+  const definition = typeof extend === 'string' ? proto : extend;
+  classRegistry[name] = parent.extend(/** @type {any} */definition, name);
   return classRegistry[name];
 }
+
 /**
- *
+ * @template {Record<string, any>} [T=Class]
  * @param {string} name
- * @param {Record<string,any>} data
- * @returns {Class}
+ * @param {any} [data]
+ * @returns {(Class & T) | null}
  */
 function getClass(name, data) {
   if (typeof classRegistry[name] !== 'function') return null;
-  return new classRegistry[name](data);
+  return /** @type {Class & T} */new classRegistry[name](data);
 }
 
 function deparam(params, coerce, spaces) {
@@ -504,18 +513,41 @@ LocationHander.prototype = {
 };
 const UrlLocation = new LocationHander();
 
+function isUnsafeKey(key) {
+  if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+    return true;
+  }
+  return false;
+}
+
 /**
- * @template {string} T
- * @type {{T:IModel}}
+ * @template [TInstance=IModel]
+ * @typedef {import('./class.js').SubClassConstructor<TInstance>} SubClassConstructor
  */
+
+/** @type {Record<string, SubClassConstructor<any>>} */
 const modelRegistry = {};
 const Model = Class.extend({
+  /** @type {Record<string, any>} */
+  $data: {},
+  /**
+   * @template T
+   * @param {T[] | Record<string, T>} object
+   * @param {(value: T, key: any, collection: any) => any} callback
+   * @param {any} [thisArg]
+   */
   forEach(object, callback, thisArg) {
     return forEach(object, callback, thisArg);
   },
+  /**
+   * @param {Record<string, any>} [data]
+   */
   init(data) {
     this.extend(data);
   },
+  /**
+   * @param {Record<string, any>} [data]
+   */
   extend(data) {
     if (data) {
       this.$data = data;
@@ -523,9 +555,15 @@ const Model = Class.extend({
       this.$data = {};
     }
   },
+  /**
+   * @template T
+   * @param {string} prop
+   * @param {T} defaults
+   * @returns {any}
+   */
   alt(prop, defaults) {
-    prop = this.attr(prop);
-    return prop === undefined || prop === null || prop === '' ? defaults : prop;
+    const val = this.attr(prop);
+    return val === undefined || val === null || val === '' ? defaults : val;
   },
   defer() {
     return jQuery.Deferred();
@@ -533,28 +571,77 @@ const Model = Class.extend({
   resolve() {
     return this.defer().resolve(this);
   },
+  /**
+   * @overload
+   * @param {string} key
+   * @returns {any}
+   */
+  /**
+   * @overload
+   * @param {string} key
+   * @param {any} value
+   * @returns {this}
+   */
+  /**
+   * @param {string} key
+   * @param {any} [value]
+   * @returns {any}
+   */
   attr(key, value) {
     const setter = arguments.length > 1;
+    if (typeof key !== 'string' || !key) {
+      return setter ? this : undefined;
+    }
+    if (!this.$data && setter) {
+      this.$data = {};
+    }
     const path = key.split('.');
-    const prop = path.pop();
-    const data = path.reduce((data, name) => {
-      if (data && data[name] && data[name].$data) {
-        return data[name].$data;
+    const prop = /** @type {string} */path.pop();
+    if (isUnsafeKey(prop)) {
+      return setter ? this : undefined;
+    }
+    let aborted = false;
+    const data = path.reduce((acc, name) => {
+      if (aborted || !acc || typeof acc !== 'object') return undefined;
+      if (isUnsafeKey(name)) {
+        aborted = true;
+        return undefined;
+      }
+      if (Object.prototype.hasOwnProperty.call(acc, name)) {
+        const current = acc[name];
+        if (current && typeof current === 'object' && current.$data) {
+          return current.$data;
+        }
+        if (setter && (current === null || typeof current !== 'object')) {
+          acc[name] = {};
+        }
+        return acc[name];
       }
       if (setter) {
-        if (data[name] === null || typeof data[name] !== 'object') {
-          data[name] = {};
-        }
+        acc[name] = {};
+        return acc[name];
       }
-      return data ? data[name] : undefined;
+      return undefined;
     }, this.$data);
-    if (setter) {
-      data[prop] = value;
-    } else {
-      return data ? data[prop] : undefined;
+    if (aborted) {
+      return setter ? this : undefined;
     }
-    return this;
+    if (setter) {
+      if (data && typeof data === 'object') {
+        data[prop] = value;
+      }
+      return this;
+    }
+    const target = data && typeof data === 'object' && data.$data ? data.$data : data;
+    if (target && typeof target === 'object' && Object.prototype.hasOwnProperty.call(target, prop)) {
+      return target[prop];
+    }
+    return undefined;
   },
+  /**
+   * @param {IArguments | any[]} args
+   * @returns {{ value: any, isArray: boolean, callback: (instance: this, value: any, key: any) => void }}
+   */
   eachItem(args) {
     let name = args[1] ? args[0] : null;
     let callback = args[1] ? args[1] : args[0];
@@ -565,18 +652,40 @@ const Model = Class.extend({
       callback: callback
     };
   },
-  each() {
-    let each = this.eachItem(arguments);
+  /**
+   * @overload
+   * @param {(instance: this, value: any, key: any) => void} callback
+   * @returns {void}
+   */
+  /**
+   * @overload
+   * @param {string} name
+   * @param {(instance: this, value: any, key: any) => void} callback
+   * @returns {void}
+   */
+  /**
+   * @param {...any} rawArgs
+   */
+  each(...rawArgs) {
+    let each = this.eachItem(rawArgs);
     this.forEach(each.value, function (value, key) {
       each.callback(this.instance(value), value, key);
     }, this);
   },
+  /**
+   * @returns {Record<string, any> | any[]}
+   */
   serialize() {
     const context = this;
+    /**
+     * @param {any} data
+     * @returns {any}
+     */
     return function callback(data) {
+      /** @type {Record<string, any> | any[]} */
       const result = isArray(data) ? [] : {};
       for (let prop in data) {
-        if (data.hasOwnProperty(prop)) {
+        if (Object.prototype.hasOwnProperty.call(data, prop)) {
           let value = data[prop];
           if (value === context) {
             continue;
@@ -595,62 +704,75 @@ const Model = Class.extend({
       return result;
     }(this.$data);
   },
-  stringify: function () {
+  /**
+   * @returns {string}
+   */
+  stringify() {
     return JSON.stringify(this.serialize());
   }
 });
 
 /**
- * @typedef {typeof Model} IModel
+ * Instance type of `Model`.
+ * @typedef {InstanceType<typeof Model>} IModel
  */
 
 /**
- * @template TProto
+ * @template {Record<string, any>} TProto
  * @overload
  * @param {string} name - model namespace
  * @param {TProto & ThisType<IModel & TProto>} proto - model prototype
- * @returns {IModel & TProto} - return model
+ * @returns {SubClassConstructor<IModel & TProto>}
  */
 
 /**
- * @template TExtend, TProto
+ * @template {Record<string, any>} TProto
+ * @template {Record<string, any>} [TExtend=IModel]
  * @overload
  * @param {string} name - model namespace
- * @param {TExtend} extend - parent model namespace
- * @param {TProto & ThisType<IModel & TProto>} proto - model prototype
- * @returns {IModel & TExtend & TProto} - return model
+ * @param {string} extend - parent model namespace
+ * @param {TProto & ThisType<IModel & TExtend & TProto>} proto - model prototype
+ * @returns {SubClassConstructor<IModel & TExtend & TProto>}
  */
 
 /**
  * @param {string} name
- * @param {any} extend
- * @param {any} [proto]
+ * @param {string | Record<string, any>} extend
+ * @param {Record<string, any>} [proto]
+ * @returns {SubClassConstructor<any>}
  */
 function createModel(name, extend, proto) {
   if (modelRegistry[name]) {
     return modelRegistry[name];
   }
-  /**
-   * @type {extend & proto}
-   * @extends Model
-   */
-  modelRegistry[name] = (proto ? modelRegistry[extend] : Model).extend(proto ? proto : extend, name);
+  const parent = typeof extend === 'string' ? modelRegistry[extend] : (/** @type {SubClassConstructor<any>} */ /** @type {unknown} */Model);
+  const definition = typeof extend === 'string' ? proto : extend;
+  modelRegistry[name] = parent.extend(/** @type {any} */definition, name);
   return modelRegistry[name];
 }
 
 /**
- * @template {string} T
- * @param {T} name
- * @param {object} [data]
+ * @template {Record<string, any>} [T=IModel]
+ * @param {string} name
+ * @param {any} [data]
+ * @returns {(IModel & T) | undefined}
  */
 function getModel(name, data) {
   if (typeof modelRegistry[name] !== 'function') return;
-  return new modelRegistry[name](data);
+  return /** @type {IModel & T} */new modelRegistry[name](data);
 }
 
 /**
- *
- * @type {{hashchange: function(run: function)}}
+ * @typedef {import('./class.js').Class} Class
+ * @typedef {import('./model.js').IModel} IModel
+ */
+
+/**
+ * @typedef {(request: RouterRequest, response: RouterResponse, next: () => void) => any} RouterMiddleware
+ */
+
+/**
+ * @type {Record<string, (run: (path: string) => void) => void>}
  */
 const listener = {
   hashchange(run) {
@@ -664,10 +786,16 @@ const listener = {
     }
   }
 };
-/**
- * @name RouterQueue
- */
 createModel('router.queue', {
+  /** @type {Array<() => void>} */
+  callbacks: [],
+  /** @type {RouterResponse} */
+  response: (/** @type {any} */null),
+  /** @type {Record<string, PromiseLike<any>>} */
+  list: {},
+  /**
+   * @param {RouterResponse} response
+   */
   init(response) {
     this.callbacks = [];
     this.response = response;
@@ -677,12 +805,23 @@ createModel('router.queue', {
     this.list = {};
     this.callbacks.length = 0;
   },
+  /**
+   * @param {string} name
+   * @returns {boolean}
+   */
   has(name) {
-    return this.list.hasOwnProperty(name);
+    return Object.prototype.hasOwnProperty.call(this.list, name);
   },
+  /**
+   * @returns {boolean}
+   */
   empty() {
     return Object.keys(this.list).length === 0;
   },
+  /**
+   * @param {string} name
+   * @param {any} [value]
+   */
   complete(name, value) {
     this.remove(name);
     this.response.attr(name, value);
@@ -693,12 +832,20 @@ createModel('router.queue', {
       });
     }
   },
+  /**
+   * @param {string} name
+   * @returns {this}
+   */
   remove(name) {
     if (this.has(name)) {
       delete this.list[name];
     }
     return this;
   },
+  /**
+   * @param {() => void} fn
+   * @returns {this}
+   */
   then(fn) {
     if (this.empty()) {
       fn();
@@ -714,11 +861,20 @@ createModel('router.queue', {
     this.list = {};
     this.callbacks.length = 0;
   },
+  /**
+   * @param {string} name
+   * @param {any} [response]
+   */
   notify(name, response) {
     if (this.has(name)) {
       this.complete(name, response);
     }
   },
+  /**
+   * @param {string} name
+   * @param {PromiseLike<any>} promise
+   * @returns {this}
+   */
   add(name, promise) {
     this.list[name] = promise.then(content => {
       this.notify(name, content);
@@ -728,102 +884,180 @@ createModel('router.queue', {
     return this;
   }
 });
+
 /**
- * @name RouterResponse
+ * @typedef {InstanceType<typeof RouterQueueModel>} RouterQueue
  */
+
 createModel('router.response', {
+  /** @type {RouterQueue} */
+  defer: (/** @type {any} */null),
+  /**
+   * @param {Record<string, any>} [data]
+   */
   init(data) {
     this.extend(data);
-    this.defer = getModel('router.queue', this);
+    this.defer = /** @type {RouterQueue} */getModel('router.queue', this);
   },
+  /**
+   * @param {string} name
+   * @param {PromiseLike<any>} defer
+   * @returns {this}
+   */
   queue(name, defer) {
     this.defer.add(name, defer);
     return this;
   },
+  /**
+   * @param {() => void} callback
+   * @returns {this}
+   */
   then(callback) {
     this.defer.then(callback);
     return this;
   },
+  /**
+   * @returns {this}
+   */
   stop() {
     this.defer.stop();
     return this;
   },
+  /**
+   * @param {any} wrapper
+   * @param {any} template
+   * @param {any} [data]
+   */
   render(wrapper, template, data) {
     console.info('render function call', wrapper, template, data);
   }
 });
+
 /**
- * @name RouterRequest
+ * @typedef {InstanceType<typeof RouterResponseModel>} RouterResponse
  */
+
 createModel('router.request', {
+  /**
+   * @returns {Record<string, any>}
+   */
   query() {
     let query = UrlLocation.query();
     this.attr('query', query);
     return query;
   },
+  /**
+   * @param {string | RegExp} exp
+   * @returns {boolean}
+   */
   match(exp) {
     return new RegExp(exp).test(this.attr('path'));
   },
-  model() {
-    let args = [].slice.call(arguments);
-    let name = args.shift();
-    let method = args.shift();
-    let model = getModel(name);
-    if (method && typeof model[method] === 'function') {
+  /**
+   * @param {string} name
+   * @param {string} [method]
+   * @param {...any} args
+   * @returns {any}
+   */
+  model(name, method, ...args) {
+    const model = getModel(name);
+    if (model && method && typeof model[method] === 'function') {
       return model[method].apply(model, args);
     }
     return model;
   },
+  /**
+   * @returns {string}
+   */
   getChildPath() {
     return '/'.concat(this.alt('params._path_', ''));
   },
+  /**
+   * @param {string} value
+   */
   path(value) {
     this.attr('path', value);
   },
+  /**
+   * @param {Record<string, any>} [data]
+   */
   params(data) {
     data = Object.assign({}, this.alt('parent', {}), data || {});
     this.attr('params', data);
     this.attr('parent', data);
   }
 });
+
 /**
- * @name Route
+ * @typedef {InstanceType<typeof RouterRequestModel>} RouterRequest
  */
+
 createClass('route', {
+  /** @type {Record<string, any> | false} */
+  params: {},
+  /** @type {RouterMiddleware[]} */
+  callbacks: [],
+  /** @type {string} */
+  name: '',
+  /** @type {string} */
+  path: '',
+  /** @type {any} */
+  regex: null,
+  /**
+   * @param {string} name
+   */
   init(name) {
     this.params = {};
     this.callbacks = [];
     this.name = name;
     this.regex = pathToRegexp(name);
   },
+  /**
+   * @param {RouterMiddleware} fn
+   * @returns {this}
+   */
   then(fn) {
     this.callbacks.push(fn);
     return this;
   },
+  /**
+   * @param {string} path
+   * @returns {boolean}
+   */
   match(path) {
     this.path = path;
     this.params = pathMatch(this.regex, this.path);
     return !!this.params;
   },
+  /**
+   * @returns {RouterMiddleware[]}
+   */
   getCallbacks() {
     return this.callbacks;
   }
 });
+
 /**
- * @name Router
- * @property _before_
- * @property _after_
- * @property _routes_
- * @property request
- * @property response
+ * @typedef {InstanceType<typeof RouteClass>} Route
  */
+
 const Router = createClass('router', {
+  /** @type {RouterMiddleware[]} */
+  _before_: [],
+  /** @type {RouterMiddleware[]} */
+  _after_: [],
+  /** @type {Record<string, Route>} */
+  _routes_: {},
+  /** @type {RouterRequest} */
+  request: (/** @type {any} */null),
+  /** @type {RouterResponse} */
+  response: (/** @type {any} */null),
   init() {
     this._before_ = [];
     this._after_ = [];
     this._routes_ = {};
-    this.request = getModel('router.request');
-    this.response = getModel('router.response');
+    this.request = /** @type {RouterRequest} */getModel('router.request');
+    this.response = /** @type {RouterResponse} */getModel('router.response');
   },
   prepare() {
     this.request.attr('path', '');
@@ -832,48 +1066,82 @@ const Router = createClass('router', {
     this.response.attr('data', {});
     this.response.stop();
   },
+  /**
+   * @param {string} path
+   * @returns {Route}
+   */
   route(path) {
-    let route = this._routes_[path] || getClass('route', path);
+    let route = this._routes_[path] || (/** @type {Route} */getClass('route', path));
     this._routes_[path] = route;
     return route;
   },
+  /**
+   * @param {string} path
+   * @returns {Route}
+   */
   use(path) {
     return this.route(path.concat('/', ':_path_(*)?'));
   },
+  /**
+   * @param {RouterMiddleware} fn
+   * @returns {this}
+   */
   before(fn) {
     this._before_.push(fn);
     return this;
   },
+  /**
+   * @param {RouterMiddleware} fn
+   * @returns {this}
+   */
   after(fn) {
     this._after_.push(fn);
     return this;
   },
+  /**
+   * @param {any} _context
+   * @param {RouterRequest} request
+   * @param {RouterResponse} response
+   * @param {() => void} [next]
+   */
   call(_context, request, response, next) {
     this.request = request;
     this.response = response;
     this.find(this.request.getChildPath(), next);
   },
+  /**
+   * @param {any} context
+   * @param {[RouterRequest, RouterResponse, (() => void)?]} params
+   */
   apply(context, params) {
     this.call(context, params[0], params[1], params[2]);
   },
+  /**
+   * @param {RouterMiddleware[]} list
+   * @param {(() => void) | boolean} [complete]
+   */
   process(list, complete) {
     (function next(cx, index) {
-      let params = [];
-      let route = list[index] || false;
-      if (route === false) return complete && complete.call && complete.call(cx);
-      params.push(cx.request);
-      params.push(cx.response);
-      params.push(function () {
+      /** @type {[RouterRequest, RouterResponse, () => void]} */
+      let params = [cx.request, cx.response, function () {
         cx.response.then(function () {
           next(cx, ++index);
         });
-      });
-      list[index].apply(cx, params);
+      }];
+      let route = list[index] || false;
+      if (route === false) {
+        return typeof complete === 'function' && complete.call(cx);
+      }
+      route.apply(cx, params);
     })(this, 0);
   },
+  /**
+   * @param {Route} route
+   * @param {(() => void) | boolean} [complete]
+   */
   start(route, complete) {
     this.request.path(route.path);
-    this.request.params(route.params);
+    this.request.params(route.params || {});
     this.request.query();
     this.process(this._before_, function () {
       this.process(route.getCallbacks(), function () {
@@ -881,15 +1149,18 @@ const Router = createClass('router', {
       });
     });
   },
+  /**
+   * @param {string} path
+   * @param {(() => void) | boolean} [complete]
+   */
   find(path, complete) {
-    let route,
-      result = getClass('route', path);
+    let result = /** @type {Route} */getClass('route', path);
     if (complete === true) {
       this.prepare();
     }
-    for (route in this._routes_) {
-      if (this._routes_.hasOwnProperty(route)) {
-        route = this._routes_[route];
+    for (const key in this._routes_) {
+      if (Object.prototype.hasOwnProperty.call(this._routes_, key)) {
+        const route = this._routes_[key];
         if (route.match(path)) {
           result = route;
           break;
@@ -898,11 +1169,13 @@ const Router = createClass('router', {
     }
     this.start(result, complete);
   },
+  /**
+   * @param {'hashchange' | string | ((run: (path: string) => void) => void)} callback
+   * @returns {this}
+   */
   listen(callback) {
-    if (typeof callback === 'string' && typeof listener[callback] === 'function') {
-      callback = listener[callback];
-    }
-    callback(function (that) {
+    const handler = typeof callback === 'string' && typeof listener[callback] === 'function' ? listener[callback] : (/** @type {(run: (path: string) => void) => void} */callback);
+    handler(function (that) {
       return function (path) {
         that.find(path, true);
       };
@@ -912,27 +1185,56 @@ const Router = createClass('router', {
 });
 
 /**
- * @template {string} T
- * @type {Record<T,typeof Control>}
+ * @template [TInstance=IControl]
+ * @typedef {import('./class.js').SubClassConstructor<TInstance>} SubClassConstructor
  */
+
+/** @type {Record<string, SubClassConstructor<any>>} */
 const controlRegistry = {};
+
+/** @type {IControl[]} */
 const controls = [];
 const ATTR = 'control';
 const ATTR_SELECTOR = '[' + ATTR + ']';
 const Control = Class.extend({
   window: jQuery(window),
   document: jQuery(document),
+  /** @type {ReturnType<typeof jQuery>} */
+  element: (/** @type {any} */null),
+  /** @type {any[][] | undefined} */
+  _bindings_: undefined,
+  /** @type {WeakMap<Function, Function> | undefined} */
+  _proxy_cache_weak_: undefined,
+  /** @type {Record<string, Function> | undefined} */
+  _proxy_cache_method_: undefined,
+  /** @type {WeakMap<Function, any> | null | undefined} */
+  _delay_map_: undefined,
+  /** @type {Set<any> | null | undefined} */
+  _delay_set_: undefined,
+  /**
+   * @param {number} f
+   * @param {number} s
+   * @param {any[]} p
+   * @returns {any[]}
+   */
   _addProxy_(f, s, p) {
     if (p.length === f) p[f - 1] = this.proxy(p[f - 1]);
     if (p.length === s) p[s - 1] = this.proxy(p[s - 1]);
     return p;
   },
+  /**
+   * @param {'on' | 'off'} type
+   * @param {IArguments | any[]} params
+   * @returns {this}
+   */
   _event_(type, params) {
     let args = this.toArray(params);
-    args = this._addProxy_(2, 3, args);
-    this.element[type].apply(this.element, args);
+    args = this._addProxy_(2, 3, args)(/** @type {Function} */this.element[type]).apply(this.element, args);
     return this;
   },
+  /**
+   * @param {any} element
+   */
   init(element) {
     this.pushInstance();
     this.initElement(element);
@@ -941,10 +1243,20 @@ const Control = Class.extend({
   pushInstance() {
     controls.push(this);
   },
+  /**
+   * @param {any} element
+   */
   initElement(element) {
     this.element = jQuery(element);
   },
+  /**
+   * @param {any} element
+   */
   create(element) {},
+  /**
+   * @param {ArrayLike<any>} arr
+   * @returns {any[]}
+   */
   toArray(arr) {
     return Array.prototype.slice.call(arr);
   },
@@ -953,14 +1265,15 @@ const Control = Class.extend({
       this._bindings_ = [];
     }
   },
+  /**
+   * @param {any[]} args
+   */
   addBinding(args) {
-    this.initBindings();
-    this._bindings_.push([].concat(args));
+    this.initBindings()(/** @type {any[][]} */this._bindings_).push([].concat(args));
   },
   /**
-   *
-   * @param {string|Function} fn
-   * @returns {Function}
+   * @param {string | Function} fn
+   * @returns {any}
    */
   proxy(fn) {
     if (typeof fn === 'function') {
@@ -976,9 +1289,17 @@ const Control = Class.extend({
     }
     return this._proxy_cache_method_[fn];
   },
-  find() {
-    return this.element.find.apply(this.element, arguments);
+  /**
+   * @param {...any} args
+   */
+  find(...args) {
+    return this.element.find.apply(this.element, /** @type {any} */args);
   },
+  /**
+   * @param {string} tag
+   * @param {string} [className]
+   * @param {Record<string, any>} [attrs]
+   */
   el(tag, className, attrs) {
     const el = jQuery(document.createElement(tag));
     if (className) el.addClass(className);
@@ -993,56 +1314,83 @@ const Control = Class.extend({
       this._proxy_cache_method_ = {};
     }
   },
-  bind() {
-    let args = this.toArray(arguments);
+  /**
+   * @param {...any} rawArgs
+   * @returns {this}
+   */
+  bind(...rawArgs) {
+    let args = this.toArray(rawArgs);
     this.addBinding(args);
     args = this._addProxy_(3, 4, args);
-    let el = this[args[0]] || jQuery(args[0]);
+    let el = /** @type {any} */this[args[0]] || jQuery(args[0]);
     el.on.apply(el, args.slice(1));
     return this;
   },
-  unbind() {
-    let args = this.toArray(arguments);
+  /**
+   * @param {...any} rawArgs
+   * @returns {this}
+   */
+  unbind(...rawArgs) {
+    let args = this.toArray(rawArgs);
     this.initBindings();
-    this._bindings_ = this._bindings_.filter(item => arrayEqual(item, args) === false);
+    this._bindings_ = /** @type {any[][]} */this._bindings_.filter(item => arrayEqual(item, args) === false);
     args = this._addProxy_(3, 4, args);
-    let el = this[args[0]] || jQuery(args[0]);
+    let el = /** @type {any} */this[args[0]] || jQuery(args[0]);
     el.off.apply(el, args.slice(1));
     return this;
   },
+  /**
+   * @returns {this}
+   */
   unbindAll() {
-    this.initBindings();
-    this._bindings_.forEach(function (value) {
+    this.initBindings()(/** @type {any[][]} */this._bindings_).forEach(function (value) {
       this.unbind.apply(this, value);
     }, this);
     this._bindings_ = [];
     return this;
   },
-  on() {
-    this._event_('on', arguments);
+  /**
+   * @param {...any} args
+   * @returns {this}
+   */
+  on(...args) {
+    this._event_('on', args);
     return this;
   },
-  off() {
-    this._event_('off', arguments);
+  /**
+   * @param {...any} args
+   * @returns {this}
+   */
+  off(...args) {
+    this._event_('off', args);
     return this;
   },
-  trigger(name) {
-    const params = this.toArray(arguments).slice(1);
+  /**
+   * @param {string} name
+   * @param {...any} extraParams
+   */
+  trigger(name, ...extraParams) {
     const event = jQuery.Event(name);
-    this.element.trigger.apply(this.element, [event].concat(params));
+    this.element.trigger.apply(this.element, [event].concat(extraParams));
     return event;
   },
-  delay(callback, time) {
-    callback = this.proxy(callback, true);
-    const params = [callback, time].concat(Array.from(arguments).slice(2));
+  /**
+   * @param {string | Function} callback
+   * @param {number} [time]
+   * @param {...any} extraArgs
+   * @returns {this}
+   */
+  delay(callback, time, ...extraArgs) {
+    const proxiedCallback = this.proxy(callback);
+    const params = [proxiedCallback, time].concat(extraArgs);
     if (!this._delay_map_) this._delay_map_ = new WeakMap();
     if (!this._delay_set_) this._delay_set_ = new Set();
-    if (this._delay_map_.has(callback)) {
-      clearTimeout(this._delay_map_.get(callback));
+    if (this._delay_map_.has(proxiedCallback)) {
+      clearTimeout(this._delay_map_.get(proxiedCallback));
     }
-    const delay = setTimeout.apply(null, params);
+    const delay = setTimeout.apply(null, /** @type {any} */params);
     this._delay_set_.add(delay);
-    this._delay_map_.set(callback, delay);
+    this._delay_map_.set(proxiedCallback, delay);
     return this;
   },
   clearDelayList() {
@@ -1060,15 +1408,25 @@ const Control = Class.extend({
     this.clearDelayList();
     this.element.removeData();
   },
+  /**
+   * @returns {boolean}
+   */
   canBeDestroyed() {
-    return document.contains(this.element.get(0)) === false;
+    const el = this.element.get(0);
+    return !el || document.contains(el) === false;
   }
 });
 
 /**
- * @typedef {typeof Control} IControl
+ * Instance type of `Control`.
+ * @typedef {InstanceType<typeof Control>} IControl
  */
 
+/**
+ * @param {Element} a
+ * @param {Element} b
+ * @returns {number}
+ */
 function sortControls(a, b) {
   let c = a.querySelectorAll(ATTR_SELECTOR).length,
     d = b.querySelectorAll(ATTR_SELECTOR).length;
@@ -1076,6 +1434,10 @@ function sortControls(a, b) {
   if (!c && d || c < d) return -1;
   return 0;
 }
+
+/**
+ * @param {boolean} [force]
+ */
 function cleanControls(force) {
   controls.forEach(function (control, index) {
     if (control.canBeDestroyed() || force) {
@@ -1086,57 +1448,65 @@ function cleanControls(force) {
 }
 
 /**
- * @template TProto
+ * @template {Record<string, any>} TProto
  * @overload
  * @param {string} name - control namespace
  * @param {TProto & ThisType<IControl & TProto>} proto - control prototype
- * @returns {IControl & TProto} - return control
+ * @returns {SubClassConstructor<IControl & TProto>}
  */
 
 /**
- * @template TExtend, TProto
+ * @template {Record<string, any>} TProto
+ * @template {Record<string, any>} [TExtend=IControl]
  * @overload
  * @param {string} name - control namespace
- * @param {TExtend} extend - parent control namespace
- * @param {TProto & ThisType<IControl & TProto>} proto - control prototype
- * @returns {IControl & TProto & TExtend} - return control
+ * @param {string} extend - parent control namespace
+ * @param {TProto & ThisType<IControl & TExtend & TProto>} proto - control prototype
+ * @returns {SubClassConstructor<IControl & TExtend & TProto>}
  */
 
 /**
  * @param {string} name
- * @param {any} extend
- * @param {any} [proto]
+ * @param {string | Record<string, any>} extend
+ * @param {Record<string, any>} [proto]
+ * @returns {SubClassConstructor<any>}
  */
 function createControl(name, extend, proto) {
   if (controlRegistry[name]) {
     console.info('control with name [%s] is already exist', name);
     return controlRegistry[name];
   }
-  /**
-   * @type {extend & proto}
-   * @extends Control
-   */
-  controlRegistry[name] = (proto ? controlRegistry[extend] : Control).extend(proto ? proto : extend, name);
+  const parent = typeof extend === 'string' ? controlRegistry[extend] : (/** @type {SubClassConstructor<any>} */
+  /** @type {unknown} */Control);
+  const definition = typeof extend === 'string' ? proto : extend;
+  controlRegistry[name] = parent.extend(/** @type {any} */definition, name);
   return controlRegistry[name];
 }
 
 /**
- * @template {string} T
- * @param {T} name
- * @returns {controlRegistry[T] & IControl}
+ * @template {Record<string, any>} [T=IControl]
+ * @param {string} name
+ * @param {...any} args
+ * @returns {(IControl & T) | undefined}
  */
-
 function initControl(name, ...args) {
   const ControlClass = controlRegistry[name];
   if (typeof ControlClass !== 'function') return;
-  return new ControlClass(...args);
+  return /** @type {IControl & T} */new ControlClass(...args);
 }
+
+/**
+ * @param {Element | Document} element
+ */
 function initControls(element) {
   cleanControls();
   Array.prototype.slice.call(element.querySelectorAll(ATTR_SELECTOR)).sort(sortControls).forEach(function (item) {
-    item.getAttribute(ATTR).split(',').forEach(function (name) {
-      initControl(name, item);
-    });
+    const attrValue = item.getAttribute(ATTR);
+    if (attrValue) {
+      attrValue.split(',').forEach(function (name) {
+        initControl(name.trim(), item);
+      });
+    }
     item.removeAttribute(ATTR);
   });
 }

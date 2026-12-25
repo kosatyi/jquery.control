@@ -1,156 +1,153 @@
-import { isFunction } from './utils.js'
+/**
+ * @template [TInstance=Class]
+ * @typedef {(new (...args: any[]) => TInstance) & {
+ *   extend: <TSub>(instance: TSub & ThisType<TInstance & TSub>, name?: string) => SubClassConstructor<TInstance & TSub>
+ *   create: <TSub>(instance: TSub & ThisType<TInstance & TSub>, name?: string) => SubClassConstructor<TInstance & TSub>
+ * }} SubClassConstructor
+ */
 
-const classRegistry = {}
-
-const initState = { value: false }
-
-const hasSuper = (fn) => {
-  return !!~fn.toString().indexOf('this._super(')
-}
-
-const setPrototypeOf = function (o, p) {
-  const setPrototypeOf = Object.setPrototypeOf
-    ? Object.setPrototypeOf.bind(null)
-    : function _setPrototypeOf(o, p) {
-        o.__proto__ = p
-        return o
-      }
-  return setPrototypeOf(o, p)
-}
-
-const newConstructor = function (parent, params) {
-  const a = [null]
-  a.push.apply(a, params)
-  return Function.bind.apply(parent, a)
-}
-
-export function newInstance(parent, params, extend) {
-  const Constructor = newConstructor(parent, params)
-  const instance = new Constructor()
-  if (extend) setPrototypeOf(instance, extend.prototype)
-  return instance
-}
-
-const superMethod = function (parent, name, method) {
-  return function () {
-    let temp = this._super,
-      result
-    this._super = parent[name]
-    result = method.apply(this, arguments)
-    this._super = temp
-    return result
+export class Class {
+  constructor(...args) {
+    if (typeof this.init === 'function') {
+      this.init.apply(this, args)
+    }
   }
-}
 
-const assign = function (target, instance) {
-  let prop,
-    proto,
-    parent = target.prototype
-  initState.value = true
-  proto = new target()
-  initState.value = false
-  for (prop in instance) {
-    if (instance.hasOwnProperty(prop)) {
+  /** @param {...any} args */
+  init(...args) {}
+
+  /** @param {...any} args */
+  _super(...args) {}
+
+  /**
+   * @param {...any} args
+   * @returns {this}
+   */
+  instance(...args) {
+    const Constructor = /** @type {new (...a: any[]) => this} */ (
+      this.constructor
+    )
+    return new Constructor(...args)
+  }
+
+  /**
+   * @param {string | Function} fn
+   * @returns {(...args: any[]) => any}
+   */
+  proxy(fn) {
+    const callback = typeof fn === 'string' ? this[fn] : fn
+    const cx = this
+    return function () {
+      return callback.apply(cx, [this, ...arguments])
+    }
+  }
+
+  /**
+   * @template TBase, TSub
+   * @this {new (...args: any[]) => TBase}
+   * @param {TSub & ThisType<TBase & TSub>} instance
+   * @param {string} [name]
+   * @returns {SubClassConstructor<TBase & TSub>}
+   */
+  static extend(instance, name) {
+    const Parent = this
+    const parentProto = Parent.prototype
+
+    class SubClass extends Parent {
+      constructor(...args) {
+        super(...args)
+      }
+    }
+
+    const proto = SubClass.prototype
+    proto.$className = name
+
+    for (const prop of Object.keys(instance)) {
       if (
-        isFunction(parent[prop]) &&
-        isFunction(instance[prop]) &&
-        hasSuper(instance[prop])
+        typeof parentProto[prop] === 'function' &&
+        typeof instance[prop] === 'function' &&
+        instance[prop].toString().indexOf('this._super(') !== -1
       ) {
-        proto[prop] = superMethod(parent, prop, instance[prop])
+        proto[prop] = (function (parent, propName, method) {
+          return function () {
+            const temp = this._super
+            this._super = parent[propName]
+            const result = method.apply(this, arguments)
+            this._super = temp
+            return result
+          }
+        })(parentProto, prop, instance[prop])
       } else {
         proto[prop] = instance[prop]
       }
     }
+
+    return /** @type {any} */ (SubClass)
   }
-  return proto
-}
 
-export function Class() {}
-
-Class.prototype = {
-  _super() {},
-  instance() {
-    return newInstance(this.constructor, arguments)
-  },
-  proxy(fn) {
-    fn = typeof fn == 'string' ? this[fn] : fn
-    return (function (cx, cb) {
-      return function () {
-        return cb.apply(cx, [this].concat([].slice.call(arguments)))
-      }
-    })(this, fn)
-  },
-}
-/**
- * @typedef {typeof Class.prototype} IClassPrototype
- */
-
-/**
- * @template T
- * @param {T} instance
- * @param {string} [name]
- * @returns {T & Class}
- */
-function extend(instance, name) {
-  function Class() {
-    if (!initState.value && this.init) this.init.apply(this, arguments)
+  /**
+   * @template TBase, TSub
+   * @this {new (...args: any[]) => TBase}
+   * @param {TSub & ThisType<TBase & TSub>} instance
+   * @param {string} [name]
+   * @returns {SubClassConstructor<TBase & TSub>}
+   */
+  static create(instance, name) {
+    return /** @type {any} */ (this).extend(instance, name)
   }
-  Class.prototype = assign(this, instance)
-  Class.prototype.$className = name
-  Class.prototype.constructor = Class
-  Class.extend = extend
-  return /** @type {any} */ (Class)
 }
 
-Class.extend = extend
+/** @type {Record<string, SubClassConstructor<any>>} */
+const classRegistry = {}
 
 /**
- * @typedef {typeof Class} IClass
+ * @template {Record<string, any>} TProto
+ * @overload
+ * @param {string} name
+ * @param {TProto & ThisType<Class & TProto>} proto
+ * @returns {SubClassConstructor<Class & TProto>}
  */
 
 /**
- * @template TProto
+ * @template {Record<string, any>} TProto
+ * @template {Record<string, any>} [TExtend=Class]
  * @overload
- * @param {string} name - class namespace
- * @param {TProto & ThisType<IClass & TProto>} proto - class prototype
- * @returns {TProto} - return class
- */
-
-/**
- * @template TExtend, TProto
- * @overload
- * @param {string} name - class namespace
- * @param {TExtend} extend - parent class namespace
- * @param {TProto & ThisType<IClass & TProto>} proto - class prototype
- * @returns {TExtend & TProto} - return class
+ * @param {string} name
+ * @param {string} extend
+ * @param {TProto & ThisType<Class & TExtend & TProto>} proto
+ * @returns {SubClassConstructor<Class & TExtend & TProto>}
  */
 
 /**
  * @param {string} name
- * @param {any} extend
- * @param {any} [proto]
+ * @param {string | Record<string, any>} extend
+ * @param {Record<string, any>} [proto]
+ * @returns {SubClassConstructor<any>}
  */
 export function createClass(name, extend, proto) {
   if (classRegistry[name]) {
     return classRegistry[name]
   }
-  /**
-   * @type {extend & proto}
-   * @extends Class
-   */
-  classRegistry[name] = (proto ? classRegistry[extend] : Class).extend(
-    proto ? proto : extend,
-    name,
-  )
+  const parent =
+    typeof extend === 'string'
+      ? classRegistry[extend]
+      : /** @type {SubClassConstructor<Class>} */ (
+          /** @type {unknown} */ (Class)
+        )
+
+  const definition = typeof extend === 'string' ? proto : extend
+
+  classRegistry[name] = parent.extend(/** @type {any} */ (definition), name)
   return classRegistry[name]
 }
+
 /**
- *
+ * @template {Record<string, any>} [T=Class]
  * @param {string} name
- * @param {Record<string,any>} data
- * @returns {Class}
+ * @param {any} [data]
+ * @returns {(Class & T) | null}
  */
 export function getClass(name, data) {
   if (typeof classRegistry[name] !== 'function') return null
-  return new classRegistry[name](data)
+  return /** @type {Class & T} */ (new classRegistry[name](data))
 }
